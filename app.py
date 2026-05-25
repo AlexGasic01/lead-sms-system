@@ -39,13 +39,16 @@ log = logging.getLogger(__name__)
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
-TWILIO_ACCOUNT_SID = os.environ["TWILIO_ACCOUNT_SID"]
-TWILIO_AUTH_TOKEN = os.environ["TWILIO_AUTH_TOKEN"]
+TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
+TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
 STATS_TOKEN = os.environ.get("STATS_TOKEN", "")
 TEST_MODE = os.environ.get("TEST_MODE", "false").lower() == "true"
 VALIDATE_TWILIO = os.environ.get("VALIDATE_TWILIO", "true").lower() == "true"
 
-twilio = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
+if not TWILIO_ACCOUNT_SID or not TWILIO_AUTH_TOKEN:
+    log.error("TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN must be set as environment variables")
+
+twilio = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN) if TWILIO_ACCOUNT_SID else None
 tracker = ConversationTracker()
 
 if TEST_MODE:
@@ -59,6 +62,9 @@ def send_sms(to: str, from_: str, body: str, client_id: str = "", direction: str
     """Send SMS via Twilio (or log-only in TEST_MODE)."""
     log.info(f"SMS [{direction}] {from_} -> {to}: {body[:80]!r}")
     if TEST_MODE:
+        return
+    if not twilio:
+        log.error("Twilio client not configured - check TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN")
         return
     try:
         twilio.messages.create(to=to, from_=from_, body=body)
@@ -78,7 +84,7 @@ def twilio_required(f):
     """Reject requests that don't carry a valid Twilio signature."""
     @wraps(f)
     def wrapped(*args, **kwargs):
-        if VALIDATE_TWILIO:
+        if VALIDATE_TWILIO and TWILIO_AUTH_TOKEN:
             validator = RequestValidator(TWILIO_AUTH_TOKEN)
             url = request.url
             signature = request.headers.get("X-Twilio-Signature", "")

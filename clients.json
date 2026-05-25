@@ -1,0 +1,18 @@
+{
+  "clients": [
+    {
+      "id": "client_001",
+      "tradie_name": "Mike's Plumbing",
+      "tradie_mobile": "+61412999888",
+      "twilio_number": "+61400111222",
+      "booking_link": "calendly.com/mikesplumbing"
+    },
+    {
+      "id": "client_002",
+      "tradie_name": "Dave's Electrical",
+      "tradie_mobile": "+61498765432",
+      "twilio_number": "+61400999888",
+      "booking_link": "calendly.com/davesparky"
+    }
+  ]
+}
